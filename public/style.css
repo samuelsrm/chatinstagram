@@ -1,0 +1,472 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background-color: #fafafa;
+    height: 100vh;
+    overflow: hidden;
+    color: #262626;
+}
+
+/* Tela de Login Estilo Instagram */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background-color: #fafafa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.login-box {
+    background: #ffffff;
+    border: 1px solid #dbdbdb;
+    padding: 2.5rem 2rem;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 360px;
+    text-align: center;
+}
+
+.insta-logo {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.subtitle {
+    color: #8e8e8e;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+}
+
+.login-box input {
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    background-color: #fafafa;
+    border: 1px solid #dbdbdb;
+    border-radius: 4px;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    outline: none;
+}
+
+.login-box input:focus {
+    border-color: #a8a8a8;
+}
+
+.login-box button {
+    width: 100%;
+    padding: 0.6rem;
+    background-color: #0095f6;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: background 0.2s;
+}
+
+.login-box button:hover {
+    background-color: #1877f2;
+}
+
+.error-msg {
+    color: #ed4956;
+    font-size: 0.8rem;
+    display: block;
+    min-height: 1.1rem;
+    margin-top: 0.25rem;
+}
+
+.auth-switch {
+    margin-top: 1.25rem;
+    font-size: 0.88rem;
+    color: #262626;
+}
+
+.auth-switch a {
+    color: #0095f6;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.demo-credentials {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #efefef;
+    color: #8e8e8e;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* Layout Principal Instagram Direct */
+.app-container {
+    display: flex;
+    height: 100vh;
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: #ffffff;
+    border-left: 1px solid #dbdbdb;
+    border-right: 1px solid #dbdbdb;
+}
+
+/* Barra Lateral (Lista de Conversas) */
+.sidebar {
+    width: 340px;
+    border-right: 1px solid #dbdbdb;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+}
+
+.sidebar-header {
+    height: 65px;
+    padding: 0 1.25rem;
+    border-bottom: 1px solid #dbdbdb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.current-user-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.status-dot.online { background-color: #2ecc71; }
+.status-dot.offline { background-color: #ed4956; }
+
+.direct-badge {
+    font-weight: 700;
+    font-size: 1rem;
+    background: linear-gradient(45deg, #f09433, #dc2743, #bc1888);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.conversations-header {
+    padding: 1rem 1.25rem 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.conversations-header h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.conversations-header span {
+    font-size: 0.8rem;
+    color: #8e8e8e;
+    font-weight: 600;
+}
+
+.sidebar-scroll {
+    flex: 1;
+    overflow-y: auto;
+}
+
+#conversations-list {
+    list-style: none;
+}
+
+.list-divider {
+    padding: 0.75rem 1.25rem 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #8e8e8e;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.conv-item {
+    padding: 0.65rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+}
+
+.conv-item:hover {
+    background-color: #fafafa;
+}
+
+.conv-item.active {
+    background-color: #efefef;
+}
+
+.conv-item.unread .conv-name {
+    font-weight: 700;
+    color: #000000;
+}
+
+.conv-item.unread::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    background-color: #0095f6;
+    border-radius: 50%;
+    position: absolute;
+    right: 1.25rem;
+}
+
+/* Avatares Estilo Instagram */
+.conv-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.conv-avatar.gradient-ring {
+    background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    padding: 2px;
+}
+
+.avatar-inner {
+    width: 100%;
+    height: 100%;
+    background-color: #efefef;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: #262626;
+}
+
+.online-indicator {
+    width: 13px;
+    height: 13px;
+    background-color: #2ecc71;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    position: absolute;
+    bottom: 1px;
+    right: 1px;
+}
+
+.conv-details {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.conv-name {
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: #262626;
+}
+
+.conv-preview {
+    font-size: 0.8rem;
+    color: #8e8e8e;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Área Principal do Chat */
+.chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+}
+
+.chat-header {
+    height: 65px;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid #dbdbdb;
+    display: flex;
+    align-items: center;
+}
+
+.header-user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.header-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background-color: #efefef;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.chat-header h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #262626;
+}
+
+.room-desc {
+    font-size: 0.78rem;
+    color: #8e8e8e;
+    display: block;
+}
+
+.error-banner {
+    background-color: #ed4956;
+    color: #ffffff;
+    text-align: center;
+    padding: 0.4rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+/* Lista de Mensagens e Balões Direct */
+.messages-list {
+    flex: 1;
+    padding: 1.25rem 1.5rem;
+    overflow-y: auto;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.message-row {
+    display: flex;
+    width: 100%;
+}
+
+.message-row.mine {
+    justify-content: flex-end;
+}
+
+.message-row.theirs {
+    justify-content: flex-start;
+}
+
+.bubble-wrapper {
+    max-width: 65%;
+    display: flex;
+    flex-direction: column;
+}
+
+.sender-name {
+    font-size: 0.72rem;
+    color: #8e8e8e;
+    margin-left: 0.75rem;
+    margin-bottom: 0.2rem;
+}
+
+.message-bubble {
+    padding: 0.65rem 1rem;
+    border-radius: 22px;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    word-wrap: break-word;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+/* Balão recebido (Cinza claro Instagram) */
+.message-row.theirs .message-bubble {
+    background-color: #efefef;
+    color: #262626;
+}
+
+/* Balão enviado (Azul/Roxo vibrante Instagram Direct) */
+.message-row.mine .message-bubble {
+    background: linear-gradient(135deg, #3797f0 0%, #833ab4 100%);
+    color: #ffffff;
+}
+
+.msg-time {
+    font-size: 0.68rem;
+    opacity: 0.7;
+    white-space: nowrap;
+}
+
+.system-message {
+    align-self: center;
+    color: #8e8e8e;
+    font-size: 0.78rem;
+    margin: 0.4rem 0;
+}
+
+/* Campo de Envio em Pílula (Estilo Instagram) */
+.message-form {
+    padding: 1rem 1.5rem;
+    background-color: #ffffff;
+}
+
+.input-pill {
+    display: flex;
+    align-items: center;
+    border: 1px solid #dbdbdb;
+    border-radius: 24px;
+    padding: 0.35rem 0.5rem 0.35rem 1.1rem;
+    transition: border-color 0.2s;
+}
+
+.input-pill:focus-within {
+    border-color: #a8a8a8;
+}
+
+.input-pill input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 0.92rem;
+    background: transparent;
+    color: #262626;
+}
+
+.input-pill button {
+    background: transparent;
+    border: none;
+    color: #0095f6;
+    font-weight: 700;
+    font-size: 0.9rem;
+    padding: 0.4rem 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.input-pill button:hover {
+    color: #00376b;
+}

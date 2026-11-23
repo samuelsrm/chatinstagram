@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Direct • Mensagens</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Tela de Autenticação estilo Instagram -->
+    <div id="login-overlay" class="overlay">
+        <div class="login-box">
+            <h1 class="insta-logo">Direct</h1>
+            <p id="auth-subtitle" class="subtitle">Entre para conversar com sua equipe</p>
+            
+            <form id="auth-form">
+                <input type="text" id="auth-nome" placeholder="Nome completo" class="hidden">
+                <input type="email" id="auth-email" placeholder="E-mail" required>
+                <input type="password" id="auth-senha" placeholder="Senha" required>
+                <span id="login-error" class="error-msg"></span>
+                <button type="submit" id="auth-btn">Entrar</button>
+            </form>
+
+            <div class="auth-switch">
+                <span id="toggle-text">Não tem uma conta?</span>
+                <a href="#" id="toggle-auth">Cadastre-se</a>
+            </div>
+
+            <div class="demo-credentials">
+               
+            </div>
+        </div>
+    </div>
+
+    <!-- Container Principal estilo Instagram Web Direct -->
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="current-user-header">
+                    <span id="current-user-name">usuario</span>
+                    <span id="status-badge" class="status-dot online" title="Conectado"></span>
+                </div>
+                <span class="direct-badge">Direct</span>
+            </div>
+            
+            <div class="conversations-header">
+                <h4>Mensagens</h4>
+                <span>Geral & Privado</span>
+            </div>
+
+            <div class="sidebar-scroll">
+                <ul id="conversations-list">
+                    <!-- Canal único para todos -->
+                    <li class="conv-item active" id="general-chat-btn" data-type="general" data-id="geral">
+                        <div class="conv-avatar gradient-ring">
+                            <div class="avatar-inner">🌐</div>
+                        </div>
+                        <div class="conv-details">
+                            <span class="conv-name">Chat Geral</span>
+                            <span class="conv-preview">Todos os membros online</span>
+                        </div>
+                    </li>
+
+                    <!-- Divisor -->
+                    <li class="list-divider">Online agora</li>
+
+                    <!-- Lista dinâmica de usuários para DM -->
+                    <div id="users-list"></div>
+                </ul>
+            </div>
+        </aside>
+
+        <main class="chat-area">
+            <header class="chat-header">
+                <div class="header-user-info">
+                    <div class="header-avatar" id="header-avatar">🌐</div>
+                    <div>
+                        <h2 id="current-chat-title">Chat Geral</h2>
+                        <span id="current-chat-desc" class="room-desc">Ativo agora • Todos</span>
+                    </div>
+                </div>
+            </header>
+
+            <div id="error-banner" class="error-banner hidden">
+                Sem conexão com a internet. Reconectando...
+            </div>
+
+            <ul id="mensagens" class="messages-list"></ul>
+
+            <form id="chat-form" class="message-form">
+                <div class="input-pill">
+                    <input type="text" id="mensagem" placeholder="Envie uma mensagem..." autocomplete="off">
+                    <button type="submit" id="send-btn">Enviar</button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const loginOverlay = document.getElementById('login-overlay');
+        const authForm = document.getElementById('auth-form');
+        const authNome = document.getElementById('auth-nome');
+        const authEmail = document.getElementById('auth-email');
+        const authSenha = document.getElementById('auth-senha');
+        const authBtn = document.getElementById('auth-btn');
+        const toggleAuth = document.getElementById('toggle-auth');
+        const toggleText = document.getElementById('toggle-text');
+        const loginError = document.getElementById('login-error');
+
+        const chatForm = document.getElementById('chat-form');
+        const mensagemInput = document.getElementById('mensagem');
+        const mensagens = document.getElementById('mensagens');
+        const generalChatBtn = document.getElementById('general-chat-btn');
+        const usersList = document.getElementById('users-list');
+        const currentChatTitle = document.getElementById('current-chat-title');
+        const currentChatDesc = document.getElementById('current-chat-desc');
+        const headerAvatar = document.getElementById('header-avatar');
+        const currentUserName = document.getElementById('current-user-name');
+        const errorBanner = document.getElementById('error-banner');
+        const statusBadge = document.getElementById('status-badge');
+
+        let modoCadastro = false;
+        let usuarioAtual = null;
+        let chatAtivo = { tipo: 'general', id: 'geral', nome: 'Chat Geral' };
+        const historicoPrivado = {};
+
+        const socket = io();
+
+        // Alternar Login / Cadastro
+        toggleAuth.addEventListener('click', (e) => {
+            e.preventDefault();
+            modoCadastro = !modoCadastro;
+            loginError.textContent = '';
+            if (modoCadastro) {
+                authBtn.textContent = 'Cadastre-se';
+                toggleText.textContent = 'Tem uma conta?';
+                toggleAuth.textContent = 'Conecte-se';
+                authNome.classList.remove('hidden');
+                authNome.required = true;
+            } else {
+                authBtn.textContent = 'Entrar';
+                toggleText.textContent = 'Não tem uma conta?';
+                toggleAuth.textContent = 'Cadastre-se';
+                authNome.classList.add('hidden');
+                authNome.required = false;
+            }
+        });
+
+        // Autenticação
+        authForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            loginError.textContent = '';
+
+            const payload = {
+                acao: modoCadastro ? 'cadastro' : 'login',
+                nome: authNome.value,
+                email: authEmail.value,
+                senha: authSenha.value
+            };
+
+            try {
+                const resposta = await fetch('/api/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const dados = await resposta.json();
+
+                if (!resposta.ok) {
+                    loginError.textContent = dados.erro;
+                    return;
+                }
+
+                usuarioAtual = dados.usuario;
+                currentUserName.textContent = usuarioAtual.nome;
+                loginOverlay.style.display = 'none';
+
+                socket.emit('register user', usuarioAtual);
+            } catch (err) {
+                loginError.textContent = 'Erro ao conectar ao servidor.';
+            }
+        });
+
+        // Selecionar Chat Geral
+        generalChatBtn.addEventListener('click', () => {
+            if (chatAtivo.tipo === 'general') return;
+
+            limparSelecao();
+            generalChatBtn.classList.add('active');
+            generalChatBtn.classList.remove('unread');
+
+            chatAtivo = { tipo: 'general', id: 'geral', nome: 'Chat Geral' };
+            currentChatTitle.textContent = 'Chat Geral';
+            currentChatDesc.textContent = 'Ativo agora • Todos';
+            headerAvatar.textContent = '🌐';
+            mensagens.innerHTML = '';
+
+            socket.emit('get general history');
+        });
+
+        // Selecionar Conversa Privada (DM)
+        usersList.addEventListener('click', (e) => {
+            const item = e.target.closest('.user-item');
+            if (!item) return;
+
+            const targetSocketId = item.getAttribute('data-socket-id');
+            const targetNome = item.getAttribute('data-nome');
+
+            if (chatAtivo.tipo === 'dm' && chatAtivo.id === targetSocketId) return;
+
+            limparSelecao();
+            item.classList.add('active');
+            item.classList.remove('unread');
+
+            chatAtivo = { tipo: 'dm', id: targetSocketId, nome: targetNome };
+            currentChatTitle.textContent = targetNome;
+            currentChatDesc.textContent = 'Ativo(a) agora • Mensagem privada';
+            headerAvatar.textContent = targetNome.charAt(0).toUpperCase();
+            mensagens.innerHTML = '';
+
+            const msgs = historicoPrivado[targetSocketId] || [];
+            msgs.forEach(m => renderizarMensagem(m.nome, m.mensagem, m.hora, m.isMinha, false));
+        });
+
+        function limparSelecao() {
+            document.querySelectorAll('.conv-item').forEach(el => el.classList.remove('active'));
+        }
+
+        // Enviar Mensagem
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const texto = mensagemInput.value.trim();
+            if (!texto) return;
+
+            if (chatAtivo.tipo === 'general') {
+                socket.emit('chat message', {
+                    nome: usuarioAtual.nome,
+                    mensagem: texto
+                });
+            } else {
+                socket.emit('private message', {
+                    paraSocketId: chatAtivo.id,
+                    mensagem: texto
+                });
+            }
+
+            mensagemInput.value = '';
+            mensagemInput.focus();
+        });
+
+        function renderizarMensagem(nome, texto, hora, isMinha, mostrarAutor) {
+            const li = document.createElement('li');
+            li.className = isMinha ? 'message-row mine' : 'message-row theirs';
+
+            const autorHtml = (!isMinha && mostrarAutor) ? `<span class="sender-name">${nome}</span>` : '';
+
+            li.innerHTML = `
+                <div class="bubble-wrapper">
+                    ${autorHtml}
+                    <div class="message-bubble">
+                        <span>${texto}</span>
+                        <span class="msg-time">${hora}</span>
+                    </div>
+                </div>
+            `;
+            mensagens.appendChild(li);
+            mensagens.scrollTop = mensagens.scrollHeight;
+        }
+
+        // Receber mensagens do Chat Geral
+        socket.on('chat message', (dados) => {
+            if (chatAtivo.tipo === 'general') {
+                renderizarMensagem(dados.nome, dados.mensagem, dados.hora, dados.id === socket.id, true);
+            } else {
+                generalChatBtn.classList.add('unread');
+            }
+        });
+
+        socket.on('load history', (historico) => {
+            if (chatAtivo.tipo === 'general') {
+                mensagens.innerHTML = '';
+                historico.forEach(m => renderizarMensagem(m.nome, m.mensagem, m.hora, m.id === socket.id, true));
+            }
+        });
+
+        // Receber mensagens privadas
+        socket.on('private message', (dados) => {
+            const isMinha = dados.deSocketId === socket.id;
+            const outroUsuarioId = isMinha ? dados.paraSocketId : dados.deSocketId;
+
+            if (!historicoPrivado[outroUsuarioId]) {
+                historicoPrivado[outroUsuarioId] = [];
+            }
+            historicoPrivado[outroUsuarioId].push({
+                nome: dados.deNome,
+                mensagem: dados.mensagem,
+                hora: dados.hora,
+                isMinha
+            });
+
+            if (chatAtivo.tipo === 'dm' && chatAtivo.id === outroUsuarioId) {
+                renderizarMensagem(dados.deNome, dados.mensagem, dados.hora, isMinha, false);
+            } else if (!isMinha) {
+                const userEl = document.querySelector(`.user-item[data-socket-id="${outroUsuarioId}"]`);
+                if (userEl) userEl.classList.add('unread');
+            }
+        });
+
+        // Atualizar lista de usuários online
+        socket.on('online users', (usuarios) => {
+            usersList.innerHTML = '';
+            usuarios.forEach(u => {
+                if (u.socketId === socket.id) return;
+
+                const li = document.createElement('li');
+                li.className = 'conv-item user-item';
+                if (chatAtivo.tipo === 'dm' && chatAtivo.id === u.socketId) {
+                    li.classList.add('active');
+                }
+                li.setAttribute('data-socket-id', u.socketId);
+                li.setAttribute('data-nome', u.nome);
+                
+                li.innerHTML = `
+                    <div class="conv-avatar">
+                        <div class="avatar-inner">${u.nome.charAt(0).toUpperCase()}</div>
+                        <span class="online-indicator"></span>
+                    </div>
+                    <div class="conv-details">
+                        <span class="conv-name">${u.nome}</span>
+                        <span class="conv-preview">Toque para conversar</span>
+                    </div>
+                `;
+                usersList.appendChild(li);
+            });
+        });
+
+        socket.on('system message', (texto) => {
+            if (chatAtivo.tipo === 'general') {
+                const li = document.createElement('li');
+                li.className = 'system-message';
+                li.textContent = texto;
+                mensagens.appendChild(li);
+                mensagens.scrollTop = mensagens.scrollHeight;
+            }
+        });
+
+        socket.on('disconnect', () => {
+            errorBanner.classList.remove('hidden');
+            statusBadge.className = 'status-dot offline';
+        });
+
+        socket.on('connect', () => {
+            errorBanner.classList.add('hidden');
+            statusBadge.className = 'status-dot online';
+            if (usuarioAtual) {
+                socket.emit('register user', usuarioAtual);
+            }
+        });
+    </script>
+</body>
+</html>
